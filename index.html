@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b1220" />
+    <title>TerraCraft Ultra — Realistic Voxel & Fluid Physics</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Underwater / Under-lava immersion overlays -->
+      <div id="immersion-overlay" class="immersion-overlay hidden"></div>
+
+      <!-- Crosshair -->
+      <div id="crosshair" class="crosshair hidden" aria-hidden="true">
+        <span class="crosshair-h"></span>
+        <span class="crosshair-v"></span>
+      </div>
+
+      <!-- Top HUD bar -->
+      <header id="hud-top" class="hud-top hidden">
+        <div class="hud-stats glass">
+          <span id="stat-fps">60 FPS</span>
+          <span class="sep">•</span>
+          <span id="stat-coords">0, 0, 0</span>
+          <span class="sep">•</span>
+          <span id="stat-fluid">0 fluidos</span>
+          <span class="sep">•</span>
+          <span id="stat-time">10:30</span>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-weather" class="hud-btn glass" title="Alternar Chuva (R)">🌧️ Chuva</button>
+          <button id="btn-time" class="hud-btn glass" title="Avançar Hora (T)">☀️ Hora</button>
+          <button id="btn-palette" class="hud-btn glass" title="Inventário de Blocos (E)">🧱 Blocos</button>
+          <button id="btn-save" class="hud-btn glass" title="Salvar Mundo">💾 Salvar</button>
+          <button id="btn-menu" class="hud-btn glass" title="Menu / Configurações (Esc)">⚙️ Menu</button>
+        </div>
+      </header>
+
+      <!-- Active item / toast banner -->
+      <div id="toast-banner" class="toast-banner hidden"></div>
+
+      <!-- Quick guidance chip -->
+      <div id="target-chip" class="target-chip glass hidden"></div>
+
+      <!-- Bottom Hotbar -->
+      <nav id="hotbar" class="hotbar glass hidden" aria-label="Barra rápida"></nav>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="joystick-zone" class="joystick-zone">
+          <div class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+
+        <div class="touch-right-buttons">
+          <div class="touch-row">
+            <button id="touch-break" class="touch-btn touch-break">⛏️ Quebrar</button>
+            <button id="touch-place" class="touch-btn touch-place">💧 Usar</button>
+          </div>
+          <div class="touch-row">
+            <button id="touch-jump" class="touch-btn touch-jump">⬆️ Pular</button>
+            <button id="touch-fly" class="touch-btn touch-fly">🕊️ Voar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Block Palette Modal -->
+      <section id="palette-modal" class="modal-backdrop hidden" role="dialog" aria-label="Paleta de Blocos">
+        <div class="modal-card glass">
+          <div class="modal-header">
+            <h2>🧱 Blocos &amp; Ferramentas de Fluido</h2>
+            <button id="btn-close-palette" class="icon-btn">✕</button>
+          </div>
+          <p class="modal-subtitle">
+            Toque ou clique em um item para equipá-lo no slot ativo da barra rápida.
+          </p>
+          <div id="palette-grid" class="palette-grid"></div>
+        </div>
+      </section>
+
+      <!-- Pause / Settings Modal -->
+      <section id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-label="Configurações">
+        <div class="modal-card glass settings-card">
+          <div class="modal-header">
+            <h2>⚙️ TerraCraft Ultra — Configurações</h2>
+            <button id="btn-close-settings" class="icon-btn">✕</button>
+          </div>
+
+          <div class="settings-body">
+            <div class="setting-row">
+              <label for="opt-quality">Qualidade Gráfica</label>
+              <select id="opt-quality">
+                <option value="low">Performance (Mobile Leve)</option>
+                <option value="medium">Médio (Balanceado)</option>
+                <option value="high">Alto (Sombras + PBR)</option>
+                <option value="ultra">Ultra (Máximo Realismo)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <label for="opt-time">Hora do Dia (<span id="opt-time-label">10:30</span>)</label>
+              <input id="opt-time" type="range" min="0" max="24" step="0.1" value="10.5" />
+            </div>
+
+            <div class="setting-row">
+              <label for="opt-daycycle">Ciclo Dia/Noite Automático</label>
+              <input id="opt-daycycle" type="checkbox" checked />
+            </div>
+
+            <div class="setting-row">
+              <label for="opt-fluid-speed">Velocidade da Física de Fluidos</label>
+              <select id="opt-fluid-speed">
+                <option value="0.5">Câmera Lenta (0.5x)</option>
+                <option value="1" selected>Realista (1x)</option>
+                <option value="2">Acelerada (2x)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <label for="opt-audio">Som Procedural (Água/Lava/Ambiente)</label>
+              <input id="opt-audio" type="checkbox" checked />
+            </div>
+
+            <div class="setting-row">
+              <label for="opt-touch">Controles Touch na Tela</label>
+              <input id="opt-touch" type="checkbox" />
+            </div>
+
+            <div class="setting-row">
+              <label for="opt-sens">Sensibilidade da Câmera</label>
+              <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+            </div>
+
+            <div class="settings-divider"></div>
+
+            <div class="demo-actions">
+              <button id="btn-spawn-flood" class="action-btn accent-blue">🌊 Onda d'Água no Alvo</button>
+              <button id="btn-spawn-eruption" class="action-btn accent-lava">🌋 Erupção de Lava</button>
+              <button id="btn-teleport-vista" class="action-btn">🏔️ Voltar ao Mirante</button>
+              <button id="btn-new-world" class="action-btn accent-danger">🔄 Novo Mundo</button>
+            </div>
+
+            <div class="controls-help">
+              <strong>Controles Desktop:</strong> WASD mover • Mouse olhar • Clique Esq. quebrar/sugar • Clique Dir. colocar/despejar • 1–9 ou Scroll hotbar • Espaço pular • Shift correr • F voar • E blocos • R chuva • T avançar hora • Esc menu.
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button id="btn-resume" class="primary-btn">▶️ Continuar Jogando</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Start / Title Screen -->
+      <section id="title-screen" class="title-screen">
+        <div class="title-card glass">
+          <div class="title-badge">MAX MODE • REAL FLUID &amp; MAGMA ENGINE</div>
+          <h1>TerraCraft <span>Ultra</span></h1>
+          <p class="title-desc">
+            Sandbox voxel 3D realista com <strong>física real de conservação de volume</strong> para água e lava,
+            correntezas, erosão de represas, solidificação termodinâmica em basalto &amp; obsidiana com nuvens de vapor,
+            texturas PBR procedurais e ciclo solar atmosférico.
+          </p>
+
+          <div class="feature-pills">
+            <span>💧 Água com Pressão &amp; Espuma</span>
+            <span>🌋 Lava Viscosa &amp; Resfriamento</span>
+            <span>💨 Vapor + Obsidiana Real</span>
+            <span>☀️ Céu Atmosférico + Sombras</span>
+            <span>📱 Mobile Touch &amp; 🖥️ Desktop</span>
+          </div>
+
+          <div id="loading-status" class="loading-status">
+            <div class="loading-bar"><div id="loading-fill" class="loading-fill"></div></div>
+            <span id="loading-text">Gerando texturas PBR e mundo vulcânico...</span>
+          </div>
+
+          <div id="start-buttons" class="start-buttons hidden">
+            <button id="btn-play" class="primary-btn large">🚀 Entrar no Mundo</button>
+            <button id="btn-play-fresh" class="secondary-btn">🌱 Novo Mundo (Nova Seed)</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
